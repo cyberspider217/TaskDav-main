@@ -1,0 +1,14 @@
+.gradle/
+**/build/
+local.properties
+*.iml
+.idea/
+.DS_Store
+captures/
+*.apk
+*.ap_
+*.aab
+.cxx/
+kotlin-engine-store/
+.kotlin/
+screenshot*.png
