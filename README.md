@@ -1,13 +1,30 @@
-# TaskDav
+# TaskDav (Modified Fork)
+
+> **This is a modified fork of [TechPonzo/TaskDav](https://github.com/TechPonzo/TaskDav).**
+> Changes were made with the assistance of Claude Opus 4.6 (Anthropic) to add unified calendar support — displaying both tasks (VTODOs) and events (VEVENTs) in the same calendar view, similar to how iOS handles calendar and reminders integration. Tasks also appear in the home-screen widgets alongside events.
 
 **Tasks, notes, and a calendar that sync over CalDAV — or stay on the device.**
 
 TaskDav is a free and open-source Android app for people who want their planning data on a server they control (Radicale, Nextcloud, Baïkal, …), without Google Play Services, analytics, or ads. It works fine next to [DAVx⁵](https://www.davx5.com/) on the same account.
 
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
+[![Android](https://img.shields.io/badge/Android-8.0%2B-green.svg)](#requirements)
+[![CI](https://github.com/TechPonzo/TaskDav/actions/workflows/ci.yml/badge.svg)](https://github.com/TechPonzo/TaskDav/actions/workflows/ci.yml)
+[![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 
-# Disclaimer
-**This is a modified fork of [TechPonzo/TaskDav](https://github.com/TechPonzo/TaskDav).**
-Changes were made with the assistance of Claude Opus 4.6 (Anthropic) to add unified calendar support — displaying both tasks (VTODOs) and events (VEVENTs) in the same calendar view, similar to how iOS handles calendar and reminders integration. Tasks also appear in the home-screen widgets alongside events.
+<p align="center">
+  <img src="docs/screenshots/01-home.png" width="160" alt="Home — today, overdue, and upcoming" />
+  <img src="docs/screenshots/02-calendar.png" width="160" alt="Calendar — month grid and today’s events" />
+  <img src="docs/screenshots/03-tasks.png" width="160" alt="Tasks — categories, subtasks, due dates" />
+  <img src="docs/screenshots/04-notes.png" width="160" alt="Notes — recent journals" />
+  <img src="docs/screenshots/06-appearance.png" width="160" alt="Appearance — language and brand color" />
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/07-widgets-home.png" width="320" alt="Home screen widgets — notes, tasks, today, and week/month agenda" />
+</p>
+
+<p align="center"><em>Home-screen widgets for notes, tasks, today’s events, and a week/month agenda.</em></p>
 
 ## Why TaskDav?
 

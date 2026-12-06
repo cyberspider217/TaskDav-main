@@ -27,6 +27,7 @@ import net.fortuna.ical4j.model.property.Priority
 import net.fortuna.ical4j.model.property.ProdId
 import net.fortuna.ical4j.model.property.RRule
 import net.fortuna.ical4j.model.property.RelatedTo
+import net.fortuna.ical4j.model.property.Sequence
 import net.fortuna.ical4j.model.property.Status
 import net.fortuna.ical4j.model.property.Summary
 import net.fortuna.ical4j.model.property.Uid
@@ -254,6 +255,18 @@ object IcalMapper {
         val now = System.currentTimeMillis()
         todo.properties.add(Uid(uid))
         todo.properties.add(DtStamp(DateTime(now).also { it.isUtc = true }))
+        todo.properties.add(LastModified(DateTime(now).also { it.isUtc = true }))
+
+        // Parse old SEQUENCE from existingRaw and increment; start at 0 for new tasks
+        val oldSeq = if (!existingRaw.isNullOrBlank()) {
+            try {
+                val old = CalendarBuilder().build(StringReader(existingRaw))
+                val oldTodo = old.getComponents<VToDo>(Component.VTODO).firstOrNull()
+                (oldTodo?.getProperty<Sequence>(Property.SEQUENCE))?.sequenceNo ?: 0
+            } catch (_: Exception) { 0 }
+        } else 0
+        todo.properties.add(Sequence(oldSeq + 1))
+
         todo.properties.add(Summary(summary))
         if (!description.isNullOrBlank()) {
             todo.properties.add(Description(description))

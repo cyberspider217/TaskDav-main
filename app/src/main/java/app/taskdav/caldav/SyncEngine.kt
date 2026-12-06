@@ -790,7 +790,7 @@ class SyncEngine(
             categories = latest.categories,
             parentUid = latest.parentUid,
             linkedEventUid = latest.linkedEventUid,
-            existingRaw = null,
+            existingRaw = latest.icsRaw,
             isCategory = latest.isCategory,
             sortOrder = latest.sortOrder,
         )
