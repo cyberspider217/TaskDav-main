@@ -63,6 +63,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -757,7 +758,9 @@ private fun EventRow(
 ) {
     val context = LocalContext.current
     val event = item.event
+    val isCancelled = event.status == "CANCELLED"
     val color = collectionColorOrDefault(item.collection?.colorArgb)
+    val dimAlpha = if (isCancelled) 0.45f else 1f
     val linkAction = remember(event.location, event.description, context) {
         resolveEventLink(context, event.location, event.description)
     }
@@ -809,15 +812,28 @@ private fun EventRow(
                         .padding(top = 2.dp, end = 12.dp)
                         .width(5.dp)
                         .clip(RoundedCornerShape(2.dp))
-                        .background(color)
+                        .background(color.copy(alpha = dimAlpha))
                         .padding(vertical = 28.dp),
                 )
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(event.summary, style = MaterialTheme.typography.titleMedium, maxLines = 2)
+                    Text(
+                        event.summary,
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 2,
+                        textDecoration = if (isCancelled) TextDecoration.LineThrough else TextDecoration.None,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = dimAlpha),
+                    )
+                    if (isCancelled) {
+                        Text(
+                            "Cancelled",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.error.copy(alpha = 0.8f),
+                        )
+                    }
                     Text(
                         timeLabel(context, event),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f),
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (isCancelled) 0.4f else 0.75f),
                     )
                     event.description?.takeIf { it.isNotBlank() }?.let { details ->
                         Text(

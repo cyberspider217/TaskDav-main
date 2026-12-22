@@ -120,10 +120,7 @@ class CalendarViewModel(
         repository.observeEvents(),
         _ui,
     ) { events, state ->
-        events.filter {
-            it.status != "CANCELLED" &&
-                (state.collectionFilter == null || it.collectionId == state.collectionFilter)
-        }
+        events.filter { state.collectionFilter == null || it.collectionId == state.collectionFilter }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** Tasks that have a date (dtStart or due) and pass the collection filter. */
