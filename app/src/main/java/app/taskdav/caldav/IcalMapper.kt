@@ -70,6 +70,7 @@ data class ParsedEvent(
     val dtEndMillis: Long?,
     val allDay: Boolean,
     val rrule: String?,
+    val status: String? = null,
     val lastModifiedMillis: Long? = null,
     val icsRaw: String,
 )
@@ -181,6 +182,7 @@ object IcalMapper {
                         .filterIsInstance<Property>()
                         .firstOrNull { it.name.equals(Property.RRULE, ignoreCase = true) }
                         ?.value,
+                status = event.status?.value,
                 lastModifiedMillis = readLastModifiedMillis(event.properties),
                 icsRaw = ics,
             )

@@ -72,6 +72,7 @@ object WidgetDataLoader {
         val todayStart = CalendarViewModel.startOfDay(now)
         val tomorrowStart = todayStart + TimeUnit.DAYS.toMillis(1)
         val events = app.database.events().getActive()
+            .filter { it.status != "CANCELLED" }
         val todayEvents = EventRecurrence.expandAll(events, todayStart, tomorrowStart)
             .sortedBy { it.dtStartMillis ?: Long.MAX_VALUE }
 
@@ -147,6 +148,7 @@ object WidgetDataLoader {
             }
         }
         val events = app.database.events().getActive()
+            .filter { it.status != "CANCELLED" }
         // From now forward only — skip earlier days this week/month and events that already ended.
         val expanded = EventRecurrence.expandAll(events, now, rangeEnd)
             .filter { event -> eventStillRelevant(event, now) }

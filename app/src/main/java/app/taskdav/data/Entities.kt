@@ -78,6 +78,8 @@ data class EventEntity(
     val rrule: String? = null,
     /** Row id in [android.provider.CalendarContract.Events] when mirrored to the phone calendar. */
     val systemEventId: Long? = null,
+    /** iCalendar STATUS value: TENTATIVE, CONFIRMED, CANCELLED */
+    val status: String? = null,
     val icsRaw: String?,
     val dirty: Boolean = false,
     val deleted: Boolean = false,
