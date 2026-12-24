@@ -295,20 +295,25 @@ class SyncEngine(
             for (obj in objects) {
                 val parsedList = try {
                     IcalMapper.parseEvents(obj.ics)
-                } catch (_: Exception) {
-                    IcalMapper.extractUid(obj.ics)?.let { keepUids += it }
+                } catch (e: Exception) {
+                    val fallbackUid = IcalMapper.extractUid(obj.ics)
+                    android.util.Log.e("SyncEngine", "PARSE FAILED for href=${obj.href} uid=$fallbackUid in '${collection.displayName}': ${e.message}", e)
+                    fallbackUid?.let { keepUids += it }
                     continue
                 }
                 for (parsed in parsedList) {
                     keepUids += parsed.uid
+                    android.util.Log.d("SyncEngine", "Processing event '${parsed.summary}' uid=${parsed.uid} dtStart=${parsed.dtStartMillis} dtEnd=${parsed.dtEndMillis}")
                     val existing = db.events().getByUid(parsed.uid)
                     if (existing?.dirty == true &&
                         !serverWinsOverLocal(existing.updatedAt, parsed.lastModifiedMillis)
                     ) {
+                        android.util.Log.d("SyncEngine", "SKIP (dirty local wins) '${parsed.summary}' uid=${parsed.uid}")
                         db.events().update(existing.copy(href = obj.href, etag = obj.etag ?: existing.etag))
                         continue
                     }
                     if (parsed.uid in skipUids) {
+                        android.util.Log.d("SyncEngine", "SKIP (in skipUids) '${parsed.summary}' uid=${parsed.uid}")
                         if (existing != null) {
                             db.events().update(existing.copy(href = obj.href, etag = obj.etag))
                         }
@@ -319,6 +324,7 @@ class SyncEngine(
                         existing.etag == obj.etag &&
                         existing.dirty != true
                     ) {
+                        android.util.Log.d("SyncEngine", "SKIP (etag match) '${parsed.summary}' uid=${parsed.uid}")
                         continue
                     }
                     val entity = EventEntity(
@@ -343,7 +349,13 @@ class SyncEngine(
                             ?: existing?.updatedAt
                             ?: System.currentTimeMillis(),
                     )
-                    if (existing == null) db.events().upsert(entity) else db.events().update(entity.copy(id = existing.id))
+                    if (existing == null) {
+                        val newId = db.events().upsert(entity)
+                        android.util.Log.d("SyncEngine", "INSERTED event '${parsed.summary}' uid=${parsed.uid} newId=$newId")
+                    } else {
+                        db.events().update(entity.copy(id = existing.id))
+                        android.util.Log.d("SyncEngine", "UPDATED event '${parsed.summary}' uid=${parsed.uid} existingId=${existing.id}")
+                    }
                 }
             }
             // Only prune when this collection advertises VEVENT and the query returned data.
