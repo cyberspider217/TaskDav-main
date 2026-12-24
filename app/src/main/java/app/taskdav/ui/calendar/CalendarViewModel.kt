@@ -120,7 +120,13 @@ class CalendarViewModel(
         repository.observeEvents(),
         _ui,
     ) { events, state ->
-        events.filter { state.collectionFilter == null || it.collectionId == state.collectionFilter }
+        android.util.Log.d("CalendarVM", "observeEvents emitted ${events.size} events, collectionFilter=${state.collectionFilter}")
+        for (e in events) {
+            android.util.Log.d("CalendarVM", "  event id=${e.id} uid=${e.uid.take(8)} '${e.summary}' collection=${e.collectionId} dtStart=${e.dtStartMillis} deleted=${e.deleted}")
+        }
+        val filtered = events.filter { state.collectionFilter == null || it.collectionId == state.collectionFilter }
+        android.util.Log.d("CalendarVM", "After filter: ${filtered.size} events")
+        filtered
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** Tasks that have a date (dtStart or due) and pass the collection filter. */
@@ -145,6 +151,10 @@ class CalendarViewModel(
         _ui,
     ) { events, tasks, collections, state ->
         val expanded = expandForMonthGrid(events, state.visibleMonthStartMillis)
+        android.util.Log.d("CalendarVM", "monthCells: input=${events.size} expanded=${expanded.size} month=${java.text.SimpleDateFormat("yyyy-MM", java.util.Locale.US).format(java.util.Date(state.visibleMonthStartMillis))}")
+        for (e in expanded) {
+            android.util.Log.d("CalendarVM", "  expanded: '${e.summary}' dtStart=${e.dtStartMillis}")
+        }
         buildMonthCells(state.visibleMonthStartMillis, expanded, tasks, collections)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
