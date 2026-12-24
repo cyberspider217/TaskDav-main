@@ -403,7 +403,15 @@ object IcalMapper {
         val uid = extractUid(ics) ?: return null
 
         // Unfold ICS lines: a line starting with a space or tab is a continuation
-        val unfolded = ics.replace(Regex("""\r?\n[ \t]"""), "")
+        val unfoldedFull = ics.replace(Regex("""\r?\n[ \t]"""), "")
+
+        // Extract only the VEVENT block to avoid picking up properties from
+        // VTIMEZONE or other components (e.g. RRULE for DST transitions)
+        val veventStart = unfoldedFull.indexOf("BEGIN:VEVENT", ignoreCase = true)
+        val veventEnd = unfoldedFull.indexOf("END:VEVENT", ignoreCase = true)
+        val unfolded = if (veventStart >= 0 && veventEnd > veventStart)
+            unfoldedFull.substring(veventStart, veventEnd + "END:VEVENT".length)
+        else unfoldedFull
 
         fun prop(name: String): String? =
             Regex("""(?im)^${Regex.escape(name)}[;:]([^\r\n]+)""")
@@ -429,6 +437,9 @@ object IcalMapper {
         val location = propValue("LOCATION")
         val status = propValue("STATUS")
         val rrule = propValue("RRULE")
+        if (rrule != null) {
+            android.util.Log.d("IcalMapper", "fallback: uid=${uid.take(8)} summary='$summary' extracted rrule='$rrule'")
+        }
 
         // Parse DTSTART — may be DATE or DATE-TIME, may have TZID parameter
         val dtStartRaw = prop("DTSTART")
