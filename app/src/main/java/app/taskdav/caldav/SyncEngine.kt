@@ -296,10 +296,17 @@ class SyncEngine(
                 val parsedList = try {
                     IcalMapper.parseEvents(obj.ics)
                 } catch (e: Exception) {
-                    val fallbackUid = IcalMapper.extractUid(obj.ics)
-                    android.util.Log.e("SyncEngine", "PARSE FAILED for href=${obj.href} uid=$fallbackUid in '${collection.displayName}': ${e.message}", e)
-                    fallbackUid?.let { keepUids += it }
-                    continue
+                    // ical4j strict parser failed — try regex-based fallback
+                    val fallbackEvent = IcalMapper.fallbackParseEvent(obj.ics)
+                    if (fallbackEvent != null) {
+                        android.util.Log.w("SyncEngine", "PARSE FALLBACK for href=${obj.href} uid=${fallbackEvent.uid} in '${collection.displayName}': ${e.message}")
+                        listOf(fallbackEvent)
+                    } else {
+                        val fallbackUid = IcalMapper.extractUid(obj.ics)
+                        android.util.Log.e("SyncEngine", "PARSE FAILED (no fallback) for href=${obj.href} uid=$fallbackUid in '${collection.displayName}': ${e.message}", e)
+                        fallbackUid?.let { keepUids += it }
+                        continue
+                    }
                 }
                 for (parsed in parsedList) {
                     keepUids += parsed.uid

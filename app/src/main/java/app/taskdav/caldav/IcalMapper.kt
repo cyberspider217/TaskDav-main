@@ -392,6 +392,90 @@ object IcalMapper {
                 ?.getOrNull(1),
         )
 
+    /**
+     * Regex-based fallback parser for VEVENT when ical4j's strict parser fails.
+     * Extracts the core properties directly from the raw ICS text so the event
+     * can still be inserted into the local database.
+     */
+    fun fallbackParseEvent(ics: String): ParsedEvent? {
+        // Must contain a VEVENT block
+        if (!ics.contains("BEGIN:VEVENT", ignoreCase = true)) return null
+        val uid = extractUid(ics) ?: return null
+
+        // Unfold ICS lines: a line starting with a space or tab is a continuation
+        val unfolded = ics.replace(Regex("""\r?\n[ \t]"""), "")
+
+        fun prop(name: String): String? =
+            Regex("""(?im)^${Regex.escape(name)}[;:]([^\r\n]+)""")
+                .find(unfolded)
+                ?.groupValues?.getOrNull(1)
+                ?.let { raw ->
+                    // Strip parameters before the value (e.g. DTSTART;TZID=...:20260101T090000)
+                    val colonIdx = raw.indexOf(':')
+                    if (colonIdx >= 0) raw.substring(colonIdx + 1).trim()
+                    else raw.trim()
+                }
+
+        fun propValue(name: String): String? =
+            Regex("""(?im)^${Regex.escape(name)}[;:][^\r\n]*?:([^\r\n]+)""")
+                .find(unfolded)
+                ?.groupValues?.getOrNull(1)?.trim()
+                ?: Regex("""(?im)^${Regex.escape(name)}:([^\r\n]+)""")
+                    .find(unfolded)
+                    ?.groupValues?.getOrNull(1)?.trim()
+
+        val summary = propValue("SUMMARY") ?: "(untitled)"
+        val description = propValue("DESCRIPTION")
+        val location = propValue("LOCATION")
+        val status = propValue("STATUS")
+        val rrule = propValue("RRULE")
+
+        // Parse DTSTART — may be DATE or DATE-TIME, may have TZID parameter
+        val dtStartRaw = prop("DTSTART")
+        val dtEndRaw = prop("DTEND")
+
+        val allDay = dtStartRaw != null && dtStartRaw.length == 8 && dtStartRaw.all { it.isDigit() }
+
+        val dtStartMillis = parseFallbackDate(dtStartRaw)
+        val dtEndMillis = parseFallbackDate(dtEndRaw)
+
+        val lastMod = parseFallbackDate(prop("LAST-MODIFIED"))
+            ?: parseFallbackDate(prop("DTSTAMP"))
+
+        return ParsedEvent(
+            uid = uid,
+            summary = summary,
+            description = description,
+            location = location,
+            dtStartMillis = dtStartMillis,
+            dtEndMillis = dtEndMillis,
+            allDay = allDay,
+            rrule = rrule,
+            status = status,
+            lastModifiedMillis = lastMod,
+            icsRaw = ics,
+        )
+    }
+
+    /** Parse a date/datetime string from ICS into epoch millis. */
+    private fun parseFallbackDate(raw: String?): Long? {
+        if (raw.isNullOrBlank()) return null
+        val trimmed = raw.trim().removeSuffix("Z")
+        return try {
+            if (trimmed.length == 8 && trimmed.all { it.isDigit() }) {
+                // DATE value: YYYYMMDD
+                Date(trimmed).toInstantMillis()
+            } else if (trimmed.length >= 15) {
+                // DATETIME value: YYYYMMDDTHHmmss (possibly with trailing Z already stripped)
+                val dt = DateTime(trimmed)
+                if (raw.trim().endsWith("Z")) dt.isUtc = true
+                dt.toInstantMillis()
+            } else null
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     private fun todoStatus(status: String?): Status? {
         if (status.isNullOrBlank()) return Status.VTODO_NEEDS_ACTION
         return when (status.trim().uppercase()) {
