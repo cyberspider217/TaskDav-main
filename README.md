@@ -132,6 +132,16 @@ See **Settings → Privacy** in the app for the full notice.
 - Optional: a CalDAV server advertising `VTODO` (and optionally `VEVENT` / `VJOURNAL`)
 - JDK 17+ to build
 
+## Troubleshooting
+
+### Events not appearing after an update
+
+If you update to a new build and certain events are missing from the calendar view, the local Room database may contain stale data from an older parser. Because sync skips events whose server etag hasn't changed, the corrected parser never gets a chance to re-process them.
+
+**Fix:** Clear the app's data (Settings → Apps → TaskDav → Clear Data), then re-open the app and log back in. This wipes the local database and forces a full re-sync from the CalDAV server. Your server-side data is not affected.
+
+Alternatively, pulling a build that includes a DB version bump will automatically trigger a destructive migration on launch, achieving the same result without manually clearing data.
+
 ## Limitations
 
 - No DAVx⁵ ContentProvider integration (TaskDav syncs over CalDAV itself)
