@@ -290,6 +290,7 @@ class SyncEngine(
         client.report(collection.href, CalDavXml.calendarQuery("VEVENT")).use { response ->
             val xml = response.requireSuccess("REPORT VEVENT ${collection.displayName}")
             val objects = MultistatusParser.parseCalendarObjects(xml, collection.href)
+            android.util.Log.d("SyncEngine", "pullEvents: collection='${collection.displayName}' id=${collection.id} supportsVevent=${collection.supportsVevent} supportsVtodo=${collection.supportsVtodo} objects=${objects.size}")
             val keepUids = mutableListOf<String>()
             for (obj in objects) {
                 val parsedList = try {
@@ -352,9 +353,11 @@ class SyncEngine(
                     .mapNotNull { it.linkedEventUid?.takeIf { uid -> uid.isNotBlank() } }
                     .toSet()
                 val current = db.events().getByCollection(collection.id)
+                android.util.Log.d("SyncEngine", "Prune check: collection='${collection.displayName}' id=${collection.id} supportsVevent=${collection.supportsVevent} objects=${objects.size} keepUids=${keepUids.size} localEvents=${current.size}")
                 for (event in current) {
                     if (event.uid in linkedUids) continue
                     if (!event.dirty && !event.deleted && event.uid !in keepUids && event.uid !in skipUids) {
+                        android.util.Log.w("SyncEngine", "PRUNING event '${event.summary}' uid=${event.uid} from collection '${collection.displayName}'")
                         db.events().deleteById(event.id)
                     }
                 }
