@@ -13,7 +13,7 @@ import androidx.room.RoomDatabase
         NoteEntity::class,
         SyncMetaEntity::class,
     ],
-    version = 8,
+    version = 9,
     exportSchema = false,
 )
 abstract class TaskDavDatabase : RoomDatabase() {
