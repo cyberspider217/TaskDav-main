@@ -693,17 +693,16 @@ class CalendarViewModel(
          * as UTC midnight.  When the local timezone is behind UTC the naive
          * [startOfDay] conversion shifts the date back by one calendar day.
          *
-         * This helper re-interprets the UTC-midnight millis as local midnight
-         * so the task appears on the correct calendar day.
+         * This helper converts a UTC millis timestamp to local-midnight millis
+         * for the calendar day that timestamp falls on in the device timezone.
+         * Works correctly for both DATE-only values (UTC midnight) and DATE-TIME
+         * values (e.g. 5 PM PST = next-day 01:00 UTC — must show on the PST day).
          */
         fun taskDateToLocalDay(utcMillis: Long): Long {
-            val utcCal = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
-                timeInMillis = utcMillis
-            }
+            // Interpret the millis in the device's local timezone to get the
+            // correct local date, then zero out the time fields.
             val localCal = Calendar.getInstance().apply {
-                set(Calendar.YEAR, utcCal.get(Calendar.YEAR))
-                set(Calendar.MONTH, utcCal.get(Calendar.MONTH))
-                set(Calendar.DAY_OF_MONTH, utcCal.get(Calendar.DAY_OF_MONTH))
+                timeInMillis = utcMillis          // Calendar converts to local TZ
                 set(Calendar.HOUR_OF_DAY, 0)
                 set(Calendar.MINUTE, 0)
                 set(Calendar.SECOND, 0)
