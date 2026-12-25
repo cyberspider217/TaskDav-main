@@ -673,6 +673,8 @@ class TaskRepository(
         rrule: String? = null,
         updateRrule: Boolean = false,
         collectionId: Long? = null,
+        status: String? = null,
+        updateStatus: Boolean = false,
     ) {
         val existing = db.events().getByUid(uid) ?: throw IllegalStateException("Event missing")
         val targetCollectionId = collectionId?.takeIf { it > 0L } ?: existing.collectionId
@@ -685,6 +687,7 @@ class TaskRepository(
             dtStartMillis = startMillis,
             dtEndMillis = endMillis,
             rrule = if (updateRrule) rrule?.trim()?.ifBlank { null } else existing.rrule,
+            status = if (updateStatus) status else existing.status,
             // Moving calendars forces a fresh upload URL on the next push.
             href = if (moved) null else existing.href,
             etag = if (moved) null else existing.etag,

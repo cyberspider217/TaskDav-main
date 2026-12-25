@@ -1,6 +1,7 @@
 package app.taskdav.ui.calendar
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -36,6 +37,7 @@ import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
@@ -44,6 +46,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuAnchorType
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -143,6 +146,9 @@ fun CalendarScreen(
             onDismiss = viewModel::dismissEditor,
             onSave = viewModel::saveEditor,
             onDelete = if (ui.editingEventId != null) viewModel::deleteEditing else null,
+            status = ui.editorStatus,
+            onCancel = if (ui.editingEventId != null) { { viewModel.setEventStatus("CANCELLED") } } else null,
+            onReactivate = if (ui.editingEventId != null) { { viewModel.setEventStatus(null) } } else null,
             onShare = {
                 val matched = listOf(dayItems, weekItems, upcomingItems)
                     .flatten()
@@ -978,15 +984,24 @@ private fun EventEditorScreen(
     onSave: () -> Unit,
     onDelete: (() -> Unit)?,
     onShare: (() -> Unit)? = null,
+    status: String? = null,
+    onCancel: (() -> Unit)? = null,
+    onReactivate: (() -> Unit)? = null,
 ) {
     var collectionExpanded by remember { mutableStateOf(false) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
+    var showCancelConfirm by remember { mutableStateOf(false) }
+    var showReactivateConfirm by remember { mutableStateOf(false) }
     val selected = collections.find { it.id == collectionId }
     val repeats = recurrence.mode != EventRecurrence.Mode.NONE
 
     BackHandler {
         if (showDeleteConfirm) {
             showDeleteConfirm = false
+        } else if (showCancelConfirm) {
+            showCancelConfirm = false
+        } else if (showReactivateConfirm) {
+            showReactivateConfirm = false
         } else {
             onDismiss()
         }
@@ -1232,6 +1247,31 @@ private fun EventEditorScreen(
             error?.let {
                 Text(it, color = MaterialTheme.colorScheme.error)
             }
+
+            val isCancelled = status?.equals("CANCELLED", ignoreCase = true) == true
+            if (!isNew && (onCancel != null || onReactivate != null)) {
+                Spacer(modifier = Modifier.height(8.dp))
+                if (isCancelled && onReactivate != null) {
+                    OutlinedButton(
+                        onClick = { showReactivateConfirm = true },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(stringResource(R.string.event_editor_reactivate_event))
+                    }
+                } else if (!isCancelled && onCancel != null) {
+                    OutlinedButton(
+                        onClick = { showCancelConfirm = true },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            contentColor = MaterialTheme.colorScheme.error,
+                        ),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.5f)),
+                    ) {
+                        Text(stringResource(R.string.event_editor_cancel_event))
+                    }
+                }
+            }
+
             if (onDelete != null) {
                 Spacer(modifier = Modifier.height(8.dp))
                 TextButton(onClick = { showDeleteConfirm = true }) {
@@ -1251,6 +1291,30 @@ private fun EventEditorScreen(
                 onDelete()
             },
             onDismiss = { showDeleteConfirm = false },
+        )
+    }
+
+    if (showCancelConfirm && onCancel != null) {
+        ConfirmDeleteDialog(
+            title = stringResource(R.string.event_cancel_title),
+            body = stringResource(R.string.event_cancel_body),
+            onConfirm = {
+                showCancelConfirm = false
+                onCancel()
+            },
+            onDismiss = { showCancelConfirm = false },
+        )
+    }
+
+    if (showReactivateConfirm && onReactivate != null) {
+        ConfirmDeleteDialog(
+            title = stringResource(R.string.event_reactivate_title),
+            body = stringResource(R.string.event_reactivate_body),
+            onConfirm = {
+                showReactivateConfirm = false
+                onReactivate()
+            },
+            onDismiss = { showReactivateConfirm = false },
         )
     }
 }

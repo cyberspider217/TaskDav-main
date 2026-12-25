@@ -918,6 +918,7 @@ class SyncEngine(
                     dtEndMillis = end,
                     allDay = latest.allDay,
                     rrule = latest.rrule,
+                    status = latest.status,
                 )
                 val href = latest.href ?: MultistatusParser.joinUrl(collection.href, "${latest.uid}.ics")
                 client.putIcs(href, ics, latest.etag).use { response ->

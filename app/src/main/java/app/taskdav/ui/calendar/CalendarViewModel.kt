@@ -47,6 +47,7 @@ data class CalendarUiState(
     val editorDescription: String = "",
     val editorCollectionId: Long? = null,
     val editorRecurrence: EventRecurrence.EditState = EventRecurrence.EditState(),
+    val editorStatus: String? = null,
     /** Full-day hourly timeline (opened by tapping the already-selected date). */
     val showHourlyDay: Boolean = false,
 )
@@ -539,6 +540,7 @@ class CalendarViewModel(
                     editorDescription = master.description.orEmpty(),
                     editorCollectionId = master.collectionId,
                     editorRecurrence = EventRecurrence.fromRrule(master.rrule),
+                    editorStatus = master.status,
                     error = null,
                 )
             }
@@ -625,6 +627,31 @@ class CalendarViewModel(
                 repository.deleteEvent(id)
                 CalDavSyncWorker.enqueueNow(app)
                 _ui.update { it.copy(showEditor = false, editingEventId = null, error = null) }
+                repository.tryPushLocalChanges()
+            } catch (e: Exception) {
+                _ui.update { it.copy(error = e.message) }
+            }
+        }
+    }
+
+    fun setEventStatus(newStatus: String?) {
+        viewModelScope.launch {
+            val state = _ui.value
+            val editId = state.editingEventId ?: return@launch
+            try {
+                val uid = filteredEvents.value.find { it.id == editId }?.uid ?: return@launch
+                repository.updateEvent(
+                    uid = uid,
+                    summary = state.editorSummary,
+                    startMillis = state.editorStartMillis,
+                    endMillis = state.editorEndMillis,
+                    location = state.editorLocation,
+                    description = state.editorDescription,
+                    status = newStatus,
+                    updateStatus = true,
+                )
+                CalDavSyncWorker.enqueueNow(app)
+                _ui.update { it.copy(editorStatus = newStatus, showEditor = false, editingEventId = null, error = null) }
                 repository.tryPushLocalChanges()
             } catch (e: Exception) {
                 _ui.update { it.copy(error = e.message) }

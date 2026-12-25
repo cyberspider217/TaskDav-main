@@ -343,6 +343,7 @@ object IcalMapper {
         dtEndMillis: Long,
         allDay: Boolean,
         rrule: String? = null,
+        status: String? = null,
     ): String {
         val calendar = Calendar()
         calendar.properties.add(ProdId("-//TaskDav//EN"))
@@ -354,6 +355,9 @@ object IcalMapper {
         event.properties.add(Summary(summary))
         if (!description.isNullOrBlank()) event.properties.add(Description(description))
         if (!location.isNullOrBlank()) event.properties.add(Location(location.trim()))
+        if (!status.isNullOrBlank()) {
+            event.properties.add(Status(status.trim().uppercase()))
+        }
         if (allDay) {
             val start = DtStart(Date(dtStartMillis))
             start.parameters.add(Value.DATE)

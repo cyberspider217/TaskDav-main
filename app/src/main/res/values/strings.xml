@@ -265,6 +265,12 @@
     <string name="event_editor_delete">Delete event</string>
     <string name="event_delete_title">Delete event?</string>
     <string name="event_delete_body">This permanently removes the event from the app and the server.</string>
+    <string name="event_editor_cancel_event">Cancel event</string>
+    <string name="event_cancel_title">Cancel event?</string>
+    <string name="event_cancel_body">This marks the event as cancelled and syncs the change to the server.</string>
+    <string name="event_editor_reactivate_event">Reactivate event</string>
+    <string name="event_reactivate_title">Reactivate event?</string>
+    <string name="event_reactivate_body">This removes the cancelled status and restores the event.</string>
 
     <!-- Tasks -->
     <string name="tasks_title">Tasks</string>
